@@ -47,19 +47,19 @@ func (p *CapacityPool) Reserve(trainID string, cycleID uuid.UUID, flow float64, 
 	if flow <= 0 {
 		return Reservation{}, errors.New("flow must be positive")
 	}
+	// Validate and commit under a single lock acquisition so that concurrent
+	// reservations cannot each observe headroom that the other is about to
+	// consume. Releasing the lock between the capacity check and the insert
+	// allowed two trains to both pass the check and oversubscribe the pool.
 	p.mu.Lock()
+	defer p.mu.Unlock()
 	committed := p.committedLocked()
 	if committed+flow > p.total {
-		p.mu.Unlock()
 		return Reservation{}, fmt.Errorf("intake capacity exceeded: requested %.2f, available %.2f", flow, p.total-committed)
 	}
-	p.mu.Unlock()
-	time.Sleep(time.Millisecond)
 	reservation := Reservation{ID: uuid.New(), TrainID: trainID, CycleID: cycleID, Flow: flow, CreatedAt: now.UTC()}
-	p.mu.Lock()
 	p.reservations[reservation.ID] = reservation
 	p.revision++
-	p.mu.Unlock()
 	return reservation, nil
 }
 
