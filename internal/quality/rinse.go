@@ -16,7 +16,12 @@ type RinseProof struct {
 }
 
 func (p RinseProof) Ready(minimumVolume float64) bool {
-	return p.TrainID != "" && p.CycleID != uuid.Nil && p.ValveSequence > 0
+	return p.TrainID != "" &&
+		p.CycleID != uuid.Nil &&
+		p.ValveSequence > 0 &&
+		p.VolumeLiters >= minimumVolume &&
+		p.Quality.Qualified &&
+		p.Quality.Persisted
 }
 
 type RinseRegistry struct {

@@ -42,13 +42,16 @@ func (b *CompletionBarrier) Complete(trainID string, cycleID uuid.UUID, valveAcc
 	}
 	rinse, ok := b.rinses.Get(cycleID)
 	if !ok {
-		rinse = quality.RinseProof{TrainID: trainID, CycleID: cycleID, ValveSequence: valveSequence}
+		return CompletionEvidence{}, errors.New("current flush cycle has no rinse proof")
 	}
 	if rinse.TrainID != trainID || rinse.CycleID != cycleID {
 		return CompletionEvidence{}, errors.New("current flush cycle has no rinse proof")
 	}
 	if rinse.ValveSequence == 0 {
 		rinse.ValveSequence = valveSequence
+	}
+	if !rinse.Ready(b.minimumVolume) {
+		return CompletionEvidence{}, errors.New("rinse displacement sampling is not stable and persisted")
 	}
 	evidence := CompletionEvidence{TrainID: trainID, CycleID: cycleID, ValveAccepted: true, ValveSequence: valveSequence, Rinse: rinse, CompletedAt: b.clock().UTC()}
 	b.mu.Lock()
