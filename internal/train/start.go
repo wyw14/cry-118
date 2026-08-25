@@ -68,6 +68,7 @@ func (s *Starter) Start(current model.Train, request StartRequest) (StartResult,
 	}
 	pumpState, err := s.pumps.Start(request.PumpID, started.ID, request.PressureBar, started.PressureEpoch)
 	if err != nil {
+		s.manifold.Release(slot.ID, started.CycleID)
 		s.admission.Release(started.CycleID)
 		failed, transitionErr := pressurizing.Transition(model.PhaseFailed, s.clock())
 		return StartResult{Train: failed, ProductSlot: slot}, errors.Join(err, transitionErr)

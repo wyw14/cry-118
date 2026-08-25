@@ -78,7 +78,7 @@ func (m *Manifold) Release(slotID uuid.UUID, cycleID uuid.UUID) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	slot, ok := m.slots[slotID]
-	if !ok || slot.CycleID != cycleID || !slot.Connected {
+	if !ok || slot.CycleID != cycleID {
 		return false
 	}
 	delete(m.slots, slotID)
