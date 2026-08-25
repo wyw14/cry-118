@@ -68,9 +68,20 @@ func (c *HandoverCoordinator) Continue(handover Handover, confirmed bool) (Hando
 }
 
 func (c *HandoverCoordinator) Retry(handover Handover) (model.DeviceCommand, Handover, error) {
+	// A retry must reuse the stable handover identity established by Begin so
+	// that completed steps are recognised as the same attempt. Generating a new
+	// id here would make the retry look like a brand-new handover, so the
+	// open-bypass step would be re-accepted and re-executed even though the field
+	// device (e.g. PX-3's bypass) had already moved — a late position
+	// confirmation would then drop feed pressure a second time.
+	if handover.ID == uuid.Nil {
+		return model.DeviceCommand{}, handover, errors.New("handover identity is required for retry")
+	}
+	// Re-arm the open-bypass step only when we are mid-flight waiting on the
+	// bypass confirmation. A retry from any other step keeps the step so that
+	// genuinely un-executed steps still proceed from where they left off.
 	if handover.Step == "await-bypass-confirmation" {
 		handover.Step = "open-bypass"
 	}
-	handover.ID = uuid.New()
 	return c.Execute(handover)
 }

@@ -71,7 +71,11 @@ func (l *CommandLedger) Confirm(commandID string) (model.DeviceCommand, error) {
 func (l *CommandLedger) LookupStep(key string) (model.DeviceCommand, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return model.DeviceCommand{}, false
+	command, ok := l.byKey[key]
+	if !ok {
+		return model.DeviceCommand{}, false
+	}
+	return command, true
 }
 
 func (l *CommandLedger) Commands() []model.DeviceCommand {

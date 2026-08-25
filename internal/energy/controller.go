@@ -49,6 +49,13 @@ func (c *Controller) SetBypass(deviceID string, open bool, epoch uint64) (State,
 	if epoch != state.Epoch {
 		return State{}, errors.New("bypass command epoch is stale")
 	}
+	// When the bypass already sits at the requested position, the field device
+	// has already moved. Re-issuing the drive command would cycle the valve a
+	// second time (a retry after a late position confirmation drops feed
+	// pressure again), so reuse the completed action instead of re-executing it.
+	if state.BypassOpen == open {
+		return state, nil
+	}
 	state.BypassOpen = open
 	state.UpdatedAt = c.clock().UTC()
 	if err := c.store.Put(state); err != nil {
