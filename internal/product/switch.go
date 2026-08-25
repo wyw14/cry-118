@@ -37,14 +37,20 @@ func (c *SwitchCoordinator) ToProduct(trainID string) (SwitchResult, error) {
 		result.Brine, brineErr = c.brine.Set(trainID, false)
 	}()
 	wait.Wait()
-	_ = brineErr
-	combined := productErr
+
+	// Either valve failing must abort the switch: the brine discharge valve
+	// closing is just as critical as the product valve opening, because a stuck
+	// brine path lets concentrate pressure rise unbounded while producing.
+	combined := errors.Join(productErr, brineErr)
 	if combined != nil {
 		_, productCloseErr := c.product.Set(trainID, false)
 		_, brineOpenErr := c.brine.SafeOpen(trainID)
 		return result, errors.Join(combined, productCloseErr, brineOpenErr)
 	}
-	result.Safe = result.Product.Open
+	// Both actuators reported success; still confirm they reached the intended
+	// positions, since a reported success with a mispositioned valve is the
+	// exact failure that lets the cycle advance into an unsafe state.
+	result.Safe = result.Product.Open && !result.Brine.Open
 	if !result.Safe {
 		_, productCloseErr := c.product.Set(trainID, false)
 		_, brineOpenErr := c.brine.SafeOpen(trainID)

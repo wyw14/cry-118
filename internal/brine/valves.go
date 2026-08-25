@@ -72,7 +72,7 @@ func (c *ValveController) Set(trainID string, open bool) (State, error) {
 		if storeErr := c.store.Put(state); storeErr != nil {
 			return State{}, errors.Join(err, storeErr)
 		}
-		return state, nil
+		return state, err
 	}
 	state.Open = open
 	state.Fault = ""
